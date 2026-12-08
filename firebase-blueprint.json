@@ -1,0 +1,346 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Authenticated student profile and learning preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Student display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Student email address (owner-private)."
+        },
+        "department": {
+          "type": "string",
+          "description": "Academic department or stream."
+        },
+        "yearOfStudy": {
+          "type": "string",
+          "description": "Year or grade of study."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["ENGLISH", "TAMIL", "BILINGUAL"],
+          "description": "Preferred AI explanation language mode."
+        },
+        "dailyGoalMinutes": {
+          "type": "integer",
+          "description": "Target daily study goal in minutes."
+        },
+        "totalQuizzes": {
+          "type": "integer",
+          "description": "Total completed quizzes count."
+        },
+        "totalXp": {
+          "type": "integer",
+          "description": "Accumulated learning XP points."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "preferredLanguage",
+        "dailyGoalMinutes",
+        "totalQuizzes",
+        "totalXp",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessageEntity": {
+      "title": "ChatMessageEntity",
+      "description": "AI academic chatbot conversation turn.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["USER", "MODEL"],
+          "description": "Message author role."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message content in English or Tamil."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Academic subject context."
+        },
+        "languageMode": {
+          "type": "string",
+          "enum": ["ENGLISH", "TAMIL", "BILINGUAL"],
+          "description": "Language mode used for this message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "role", "text", "subject", "languageMode", "createdAt"]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "Uploaded PDF summary and key takeaways.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Note or PDF title."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Original PDF file name."
+        },
+        "pageCount": {
+          "type": "integer",
+          "description": "Number of pages in the PDF."
+        },
+        "languageMode": {
+          "type": "string",
+          "enum": ["ENGLISH", "TAMIL", "BILINGUAL"],
+          "description": "Language of the generated summary."
+        },
+        "summary": {
+          "type": "string",
+          "description": "AI-generated structured summary."
+        },
+        "keyPoints": {
+          "type": "array",
+          "description": "List of key takeaways (up to 20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "fileName",
+        "pageCount",
+        "languageMode",
+        "summary",
+        "keyPoints",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Completed MCQ quiz score and progress record.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "topic": {
+          "type": "string",
+          "description": "Quiz topic or PDF title."
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["EASY", "MEDIUM", "HARD"],
+          "description": "Difficulty level."
+        },
+        "languageMode": {
+          "type": "string",
+          "enum": ["ENGLISH", "TAMIL", "BILINGUAL"],
+          "description": "Quiz language mode."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Number of correct answers."
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total number of questions."
+        },
+        "accuracyPercent": {
+          "type": "integer",
+          "description": "Percentage score (0-100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "topic",
+        "difficulty",
+        "languageMode",
+        "score",
+        "totalQuestions",
+        "accuracyPercent",
+        "createdAt"
+      ]
+    },
+    "QuestionBank": {
+      "title": "QuestionBank",
+      "description": "Saved set of exam-important questions and answers.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "topic": {
+          "type": "string",
+          "description": "Subject or topic name."
+        },
+        "languageMode": {
+          "type": "string",
+          "enum": ["ENGLISH", "TAMIL", "BILINGUAL"],
+          "description": "Language mode of generated questions."
+        },
+        "content": {
+          "type": "string",
+          "description": "Formatted important questions and answers."
+        },
+        "questionCount": {
+          "type": "integer",
+          "description": "Total questions in this bank."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "topic",
+        "languageMode",
+        "content",
+        "questionCount",
+        "createdAt"
+      ]
+    },
+    "StudyPlan": {
+      "title": "StudyPlan",
+      "description": "Personalized study plan with trackable tasks.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Target subject or exam."
+        },
+        "daysCount": {
+          "type": "integer",
+          "description": "Number of planned days."
+        },
+        "dailyHours": {
+          "type": "number",
+          "description": "Daily study hours."
+        },
+        "languageMode": {
+          "type": "string",
+          "enum": ["ENGLISH", "TAMIL", "BILINGUAL"],
+          "description": "Language mode."
+        },
+        "overview": {
+          "type": "string",
+          "description": "High-level study strategy summary."
+        },
+        "tasks": {
+          "type": "array",
+          "description": "Bounded list of study tasks (up to 60)."
+        },
+        "completedCount": {
+          "type": "integer",
+          "description": "Count of completed tasks."
+        },
+        "totalCount": {
+          "type": "integer",
+          "description": "Total tasks in plan."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "subject",
+        "daysCount",
+        "dailyHours",
+        "languageMode",
+        "overview",
+        "tasks",
+        "completedCount",
+        "totalCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Student profile and aggregate learning progress."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessageEntity" },
+      "description": "Student's AI academic chatbot messages."
+    },
+    "/users/{userId}/studyNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudyNote" },
+      "description": "Student's uploaded PDF summaries and key points."
+    },
+    "/users/{userId}/quizAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Student's completed MCQ quiz attempts."
+    },
+    "/users/{userId}/questionBanks/{bankId}": {
+      "schema": { "$ref": "#/entities/QuestionBank" },
+      "description": "Student's saved important question banks."
+    },
+    "/users/{userId}/studyPlans/{planId}": {
+      "schema": { "$ref": "#/entities/StudyPlan" },
+      "description": "Student's personalized study plans."
+    }
+  }
+}

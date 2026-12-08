@@ -1,0 +1,6 @@
+{
+  "name": "SmartLearn AI",
+  "description": "AI-powered student learning assistant with bilingual Tamil and English explanations, MCQ quizzes, PDF summarization, important questions, study plans, TTS, and progress tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

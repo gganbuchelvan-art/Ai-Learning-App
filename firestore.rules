@@ -1,0 +1,258 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidLanguageMode(mode) {
+      return mode in ['ENGLISH', 'TAMIL', 'BILINGUAL'];
+    }
+
+    function isValidStudentProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('department' in data) || (data.department is string && data.department.size() <= 80)) &&
+             (!('yearOfStudy' in data) || (data.yearOfStudy is string && data.yearOfStudy.size() <= 40)) &&
+             isValidLanguageMode(data.preferredLanguage) &&
+             data.dailyGoalMinutes is int && data.dailyGoalMinutes >= 10 && data.dailyGoalMinutes <= 600 &&
+             data.totalQuizzes is int && data.totalQuizzes >= 0 && data.totalQuizzes <= 100000 &&
+             data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.role in ['USER', 'MODEL'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 15000 &&
+             data.subject is string && data.subject.size() <= 80 &&
+             isValidLanguageMode(data.languageMode) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidStudyNote(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160 &&
+             data.pageCount is int && data.pageCount >= 0 && data.pageCount <= 5000 &&
+             isValidLanguageMode(data.languageMode) &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 20000 &&
+             data.keyPoints is list && data.keyPoints.size() <= 20 &&
+             (data.keyPoints.size() == 0 || data.keyPoints[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidQuizAttempt(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 120 &&
+             data.difficulty in ['EASY', 'MEDIUM', 'HARD'] &&
+             isValidLanguageMode(data.languageMode) &&
+             data.score is int && data.score >= 0 && data.score <= 100 &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 100 &&
+             data.score <= data.totalQuestions &&
+             data.accuracyPercent is int && data.accuracyPercent >= 0 && data.accuracyPercent <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidQuestionBank(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 120 &&
+             isValidLanguageMode(data.languageMode) &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 25000 &&
+             data.questionCount is int && data.questionCount >= 1 && data.questionCount <= 50 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidStudyPlan(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 120 &&
+             data.daysCount is int && data.daysCount >= 1 && data.daysCount <= 90 &&
+             (data.dailyHours is int || data.dailyHours is float) && data.dailyHours >= 0.5 && data.dailyHours <= 16.0 &&
+             isValidLanguageMode(data.languageMode) &&
+             data.overview is string && data.overview.size() >= 1 && data.overview.size() <= 2000 &&
+             data.tasks is list && data.tasks.size() >= 1 && data.tasks.size() <= 60 && data.tasks[0] is map &&
+             data.completedCount is int && data.completedCount >= 0 && data.completedCount <= data.totalCount &&
+             data.totalCount is int && data.totalCount >= 1 && data.totalCount <= 60 && data.totalCount == data.tasks.size() &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'preferredLanguage',
+                         'dailyGoalMinutes', 'totalQuizzes', 'totalXp',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'department',
+                         'yearOfStudy', 'preferredLanguage', 'dailyGoalMinutes',
+                         'totalQuizzes', 'totalXp', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidStudentProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidStudentProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'email', 'department', 'yearOfStudy',
+                           'preferredLanguage', 'dailyGoalMinutes', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'totalQuizzes', 'totalXp', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /chatMessages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'role', 'text', 'subject', 'languageMode', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'role', 'text', 'subject', 'languageMode', 'createdAt'
+                         ]) &&
+                         isValidChatMessage(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+
+      match /studyNotes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'fileName', 'pageCount',
+                           'languageMode', 'summary', 'keyPoints',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'fileName', 'pageCount',
+                           'languageMode', 'summary', 'keyPoints',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidStudyNote(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         isValidStudyNote(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'languageMode', 'summary', 'keyPoints', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      match /quizAttempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'topic', 'difficulty', 'languageMode',
+                           'score', 'totalQuestions', 'accuracyPercent', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'topic', 'difficulty', 'languageMode',
+                           'score', 'totalQuestions', 'accuracyPercent', 'createdAt'
+                         ]) &&
+                         isValidQuizAttempt(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+
+      match /questionBanks/{bankId} {
+        allow get: if isOwner(userId) && isValidId(bankId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(bankId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'topic', 'languageMode', 'content',
+                           'questionCount', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'topic', 'languageMode', 'content',
+                           'questionCount', 'createdAt'
+                         ]) &&
+                         isValidQuestionBank(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(bankId);
+      }
+
+      match /studyPlans/{planId} {
+        allow get: if isOwner(userId) && isValidId(planId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'subject', 'daysCount', 'dailyHours',
+                           'languageMode', 'overview', 'tasks',
+                           'completedCount', 'totalCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'subject', 'daysCount', 'dailyHours',
+                           'languageMode', 'overview', 'tasks',
+                           'completedCount', 'totalCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidStudyPlan(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         isValidStudyPlan(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'tasks', 'completedCount', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(planId);
+      }
+    }
+  }
+}
